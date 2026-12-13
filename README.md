@@ -39,6 +39,14 @@ Run `uv run tools/install.py --check` just to validate the environment without t
 
 ### Option 2 — manual docker compose
 
+Run this once from the repository root for a **new** database. It creates a local `.env` with independent, URL-safe secrets and refuses to overwrite an existing file:
+
+```powershell
+python -c "import secrets; open('.env', 'x').write('POSTGRES_PASSWORD=' + secrets.token_urlsafe(24) + '\nJWT_SECRET=' + secrets.token_urlsafe(48) + '\n')"
+```
+
+If you already have an `.env`, supply both values there instead. For an existing volume, `POSTGRES_PASSWORD` must match the database role's password: changing the environment alone does not rotate it. Rotate any old shared default in Postgres first. Changing `JWT_SECRET` invalidates existing sessions. Never commit `.env`.
+
 ```powershell
 docker compose up -d --build
 ```
@@ -49,7 +57,7 @@ That brings up:
 |---|---|
 | Frontend (React + nginx) | http://localhost:8080 |
 | API (FastAPI) | http://localhost:8100/api/health |
-| Postgres | localhost:5432 (user `oj`, pw `oj-dev`, db `codefyui_oj`) |
+| Postgres | localhost:5432 (user `oj`, password from `POSTGRES_PASSWORD`, db `codefyui_oj`) |
 | Redis | localhost:6379 |
 
 The API runs `alembic upgrade head` on every boot. On first launch in **competition** mode (the default), open http://localhost:8080 — you'll land on `/setup` to create the administrator account. After that the baseline problems and Starter Cup are auto-seeded.
@@ -100,6 +108,8 @@ Prerequisites:
 - Docker (for db/redis, and for the sandbox image from Phase 4 on)
 
 ### Postgres + Redis only
+
+Prepare the root `.env` as in Option 2 first. To use this database from a host process, set `DATABASE_URL` in the backend environment with the matching credentials and host `localhost`.
 
 ```powershell
 docker compose up -d db redis

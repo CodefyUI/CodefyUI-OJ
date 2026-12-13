@@ -1,4 +1,4 @@
-# One-command dev stack:
+# Dev stack (set POSTGRES_PASSWORD and JWT_SECRET in .env first):
 #   docker compose up -d --build
 #
 # Or use the installer wizard, which generates a customized .env first:
@@ -18,16 +18,15 @@
 # sandbox image via backend/docker/build_sandbox.ps1). Account creation,
 # login, problem/contest CRUD all work without that.
 #
-# Env vars (.env in repo root) are interpolated below — they're all
-# optional and have sensible dev defaults. The installer wizard populates
-# them; copy .env.example or hand-edit otherwise.
+# The installer generates both secrets. For manual setup, use URL-safe
+# characters for the password because it is embedded in DATABASE_URL.
 
 services:
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-oj}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oj-dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-codefyui_oj}
     ports:
       - "5432:5432"
@@ -56,9 +55,9 @@ services:
       context: ./backend
       dockerfile: docker/api.Dockerfile
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-oj}:${POSTGRES_PASSWORD:-oj-dev}@db:5432/${POSTGRES_DB:-codefyui_oj}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-oj}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-codefyui_oj}
       REDIS_URL: redis://redis:6379/0
-      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-please-override-in-production-32b+}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       DEBUG: "true"
       CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:8080","http://localhost:5173","http://127.0.0.1:8080","http://127.0.0.1:5173"]}'
       JUDGE_USE_DOCKER: "${JUDGE_USE_DOCKER:-false}"
@@ -90,9 +89,9 @@ services:
       context: ./backend
       dockerfile: docker/worker.Dockerfile
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-oj}:${POSTGRES_PASSWORD:-oj-dev}@db:5432/${POSTGRES_DB:-codefyui_oj}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-oj}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-codefyui_oj}
       REDIS_URL: redis://redis:6379/0
-      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-please-override-in-production-32b+}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       JUDGE_USE_DOCKER: "${JUDGE_USE_DOCKER:-false}"
       APP_MODE: "${APP_MODE:-competition}"
     volumes:
